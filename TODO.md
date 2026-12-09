@@ -869,3 +869,13 @@ Before doing new work:
 - [x] Rewrite the README as a short introduction for visitors, with the project background, features and local setup.
 - [x] Preserve the previous detailed README in TECHNICAL_NOTES.md and link both directions.
 - [x] Read back the published README and check it matches the intended text. Documentation-only change; application code and runtime were not changed. Compile and application tests were not rerun for this prose edit.
+# Recovery — 2026-12-09
+
+- [x] Found the latest local Mini App source through 19 November; compared it with GitHub main `7758a12` (no Mini App there).
+- [x] Prepared source-only branch `recovery/miniapp-20261209` directly from current GitHub main, preserving GitHub documentation.
+- [x] Inspected exporter, local log/health metadata and Windows scheduler configuration/history without production changes. Evidence and missing proof: `RECOVERY-20261209.md`.
+- [x] Excluded credentials, sessions, databases, exports, generated data SQL, screenshots and raw logs; staged explicit checked text paths only.
+- [x] Added exporter privacy/filter/read-only tests and fixed deterministic SQLite connection closure on Windows.
+- [x] Isolated temporary-data validation: compileall passed; Python 319 root tests (2 optional skips) +20 Mini App tests; Node 190+32 tests passed. Independent source review found no publication blocker.
+- [ ] Before a separately authorized release: restore licensed binary CV fonts, configure portable build dependencies, review schema/service bindings and verify cloud schedules. This recovery performs no merge, migration, deploy or collector restart.
+- [ ] If recurring laptop uploads are desired, separately authorize a dedicated export schedule and safe freshness/stop-reason diagnostics. Existing startup task is disabled and does not schedule exports; historical disabling/stop initiator cannot be proved from disabled scheduler history.

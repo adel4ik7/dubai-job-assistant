@@ -1,0 +1,40 @@
+{
+  "name": "dubai-job-cloud-pilot",
+  "account_id": "cbf305c2664c4867686d67727709860c",
+  "main": "entry.mjs",
+  "compatibility_date": "2026-10-26",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "JOBS",
+      "database_name": "dubai-job-miniapp-20261030",
+      "database_id": "f35661cc-6c93-4354-a857-eeb8f07761ec"
+    }
+  ],
+  "services": [
+    {
+      "binding": "SELF",
+      "service": "dubai-job-cloud-pilot"
+    },
+    {
+      "binding": "TELEGRAM_READER",
+      "service": "dubai-job-telegram-probe",
+      "entrypoint": "SourceReader"
+    },
+    {
+      "binding": "PUBLISHER",
+      "service": "dubai-job-assistant",
+      "entrypoint": "VacancyPublisher"
+    }
+  ]
+}

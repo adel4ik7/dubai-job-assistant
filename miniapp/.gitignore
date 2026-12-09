@@ -1,0 +1,27 @@
+.env
+.release.env
+.wrangler/
+build/
+vacancies-export.json
+inspection.json
+pre-release/
+__pycache__/
+*.pyc
+ai-pilot-local/
+personal-test-data/
+match-test-data/
+growth-migration.sql
+
+# Local audit/export/browser evidence is not source code.
+*.json
+!cv-template-styles.json
+!package.json
+!package-lock.json
+public/*.json
+!public/i18n-en.json
+cloud-pilot/*.json
+*.png
+*.jpg
+*.jpeg
+*.ttf
+*.session*

@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {reviewFixture} from './review-fixture.mjs';
+import {job,origin} from './fixture.mjs';
+
+const all=async(f,path)=>await (await f.api(path)).json();
+test('reports are signed, grouped by vacancy, and hidden from non-owners',async()=>{
+ const f=reviewFixture();await f.upload([job(1)]);
+ const body={jobId:1,reason:'closed'};
+ const guest=await f.worker.fetch(new Request(origin+'/api/reports',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),f.env);
+ assert.equal(guest.status,401);
+ assert.equal((await f.api('reports',{...body,reason:'invented'},10002)).status,400);
+ assert.equal((await f.api('reports',{...body,jobId:500},10002)).status,404);
+ assert.equal((await (await f.api('reports',body,10002)).json()).reported,true);
+ assert.equal((await (await f.api('reports',body,10002)).json()).duplicate,true);
+ assert.equal((await f.api('admin/reports',undefined,10002)).status,403);
+ const {items}=await all(f,'admin/reports');
+ assert.equal(items.length,1);assert.equal(items[0].closed,1);assert.equal(items[0].reporters,1);assert.equal(items[0].owner,undefined);
+ assert.equal((await all(f,'jobs')).items.length,1);
+ f.db.close();
+});
+test('owner can archive or restore with an up-to-date decision, and feedback survives reimport',async()=>{
+ const f=reviewFixture();const original=job(1);await f.upload([original]);
+ await f.api('reports',{jobId:1,reason:'closed'},10002);
+ const [first]=(await all(f,'admin/reports')).items;
+ await f.api('reports',{jobId:1,reason:'contact'},10003);
+ const decide=(action,item)=>f.api('admin/reports',{action,group:item.group_key,version:item.version});
+ assert.equal((await decide('archive',first)).status,409);
+ const [item]=(await all(f,'admin/reports')).items;
+ assert.equal(item.reporters,2);
+ assert.equal((await decide('archive',item)).status,200);
+ assert.equal((await all(f,'jobs')).items.length,0);
+ assert.equal((await all(f,'jobs?scope=archive')).items[0].catalog.moderated,true);
+ assert.equal((await all(f,'job/1')).catalog.moderated,true);
+ const setup={fullName:'',desiredRole:'Chef de Partie',city:'',email:'',phone:'',desiredSalary:'',experienceYears:'',englishLevel:'',visaStatus:'',notes:''};
+ assert.equal((await f.api('profile',{profile:setup,revision:0})).status,200);
+ assert.equal((await all(f,'recommendations')).items.length,0);
+ await f.upload([{...original,id:2,description:original.description+' Source update.'}]);
+ assert.equal((await (await f.api('reports',{jobId:2,reason:'closed'},10002)).json()).duplicate,true);
+ assert.equal((await all(f,'jobs')).items.length,0);
+ const [archived]=(await all(f,'admin/reports?kind=archived')).items;
+ assert.equal(archived.jobId,2);assert.equal((await decide('restore',archived)).status,200);
+ assert.equal((await all(f,'jobs')).items[0].id,2);
+ assert.equal((await all(f,'recommendations')).items[0].id,2);
+ assert.equal((await all(f,'admin/reports')).items.length,0);
+ f.db.close();
+});

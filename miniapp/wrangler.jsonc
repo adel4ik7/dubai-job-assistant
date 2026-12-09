@@ -1,0 +1,44 @@
+{
+  "name": "dubai-job-assistant",
+  "account_id": "cbf305c2664c4867686d67727709860c",
+  "main": "entry.mjs",
+  "compatibility_date": "2026-10-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": false
+  },
+  "d1_databases": [
+    {
+      "binding": "JOBS",
+      "database_name": "dubai-job-miniapp-20261030",
+      "database_id": "f35661cc-6c93-4354-a857-eeb8f07761ec"
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "services": [
+    {
+      "binding": "TELEGRAM_READER",
+      "service": "dubai-job-telegram-probe",
+      "entrypoint": "SourceReader"
+    }
+  ],
+  "vars": {
+    "AUTO_PUBLISH_ENABLED": "true"
+  }
+}

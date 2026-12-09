@@ -14,3 +14,17 @@ ocr_models/
 
 runtime/
 logs/
+
+# Recovery: credentials, generated state and dependency caches stay local.
+**/.env
+**/.env.*
+!**/.env.example
+**/.release.env
+**/.wrangler/
+**/node_modules/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.session*
+*.log

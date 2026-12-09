@@ -1,0 +1,35 @@
+{
+  "template_1": {
+    "name": "Modern",
+    "layout": "modern",
+    "font_size": 10,
+    "margin_mm": 16,
+    "heading_size": 10,
+    "sidebar_mm": 54,
+    "gap_mm": 12,
+    "accent": "#2453A6",
+    "sidebar_background": "#FFFFFF"
+  },
+  "template_2": {
+    "name": "Professional",
+    "layout": "professional",
+    "font_size": 10,
+    "margin_mm": 16,
+    "heading_size": 10,
+    "sidebar_mm": 56,
+    "gap_mm": 12,
+    "accent": "#24485C",
+    "sidebar_background": "#FFFFFF"
+  },
+  "template_3": {
+    "name": "Classic ATS",
+    "layout": "classic",
+    "font_size": 10,
+    "margin_mm": 16,
+    "heading_size": 10,
+    "accent": "#334C5C",
+    "sidebar_mm": 34,
+    "gap_mm": 12,
+    "sidebar_background": "#FFFFFF"
+  }
+}

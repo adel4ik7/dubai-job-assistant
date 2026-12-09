@@ -1,0 +1,9 @@
+<dialog id="jobReviewDialog" class="sheet review-sheet" aria-labelledby="jobReviewTitle">
+ <div class="sheet-top"><span class="eyebrow">ТОЛЬКО ДЛЯ ВЛАДЕЛЬЦА</span><button id="closeJobReview" class="close-button" type="button" aria-label="Закрыть проверку вакансий"><svg><use href="#i-close"/></svg></button></div>
+ <h2 id="jobReviewTitle">Проверка вакансий</h2>
+ <p class="detail-date">Однозначные текстовые вакансии публикуются автоматически после проверок. Остальные — после твоего подтверждения.</p>
+ <p id="reviewCounts" class="detail-date"></p>
+ <div class="admin-controls"><label class="match-role">Показать<select id="reviewFilter"><option value="pending">Все на проверке</option><option value="attention">Сомнительные</option><option value="ready">Готовы к подтверждению</option><option value="waiting">Ожидают ИИ</option><option value="all">Всё непроверенное</option><option value="duplicates">Похожие публикации</option><option value="stale">Старше 30 дней</option><option value="other">Реклама и прочее</option><option value="approved">Опубликованные</option><option value="skipped">Пропущенные</option></select></label><button id="reloadJobReview" class="text-button" type="button">Обновить</button></div>
+ <p id="reviewStatus" class="message" role="status" hidden></p>
+ <div class="review-options"><label>Порядок <select id="reviewOrder"><option value="newest">Сначала новые</option><option value="ready">Сначала прошедшие проверки</option></select></label><label class="match-agree"><input id="reviewAutoNext" type="checkbox" checked><span>Открывать следующее после решения</span></label></div><div id="reviewLayout" class="review-layout"><aside id="reviewQueue"><div id="reviewList"></div><button id="reviewMore" class="secondary-button" type="button" hidden>Показать ещё</button></aside><section id="reviewCard" aria-live="polite"><p class="detail-date">Выбери объявление из списка.</p></section></div>
+</dialog>

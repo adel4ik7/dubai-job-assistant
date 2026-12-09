@@ -1,0 +1,3 @@
+import fs from'node:fs';const token=fs.readFileSync('C:/Users/Адель/.wrangler/config/default.toml','utf8').match(/^oauth_token\s*=\s*"([^"]+)"/m)?.[1],base='https://api.cloudflare.com/client/v4/accounts/cbf305c2664c4867686d67727709860c/workers/scripts/',report={};
+for(const name of['dubai-job-assistant','dubai-job-public-sources']){const r=await(await fetch(base+name+'/schedules',{headers:{Authorization:'Bearer '+token}})).json();if(!r.success)throw Error('Cannot verify schedules');report[name]=r.result?.schedules||r.result;}
+fs.writeFileSync('web-final-schedules.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));

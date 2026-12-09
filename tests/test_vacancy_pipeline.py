@@ -46,6 +46,16 @@ class VacancyParsingTests(unittest.TestCase):
         self.assertEqual(result['application_url'], 'https://example.com/jobs/1')
         self.assertEqual(contacts('050-123-4567')['phone'], result['phone'])
 
+    def test_salary_cyrillic_currency_is_not_thousands_suffix_or_ocr_digit(self):
+        for value in ('Salary: QAR 3,000', 'Зарплата: 3 000 катарских риалов'):
+            self.assertEqual(salary(value), dict(salary_min=3000, salary_max=3000, salary_currency='QAR'))
+        self.assertEqual(salary('Salary =\n3\nAs per Company Norms')['salary_min'], None)
+        self.assertEqual(salary('Salary: 5k AED')['salary_min'], 5000)
+        self.assertEqual(salary('Salary: USD 2,500')['salary_currency'], 'USD')
+        self.assertEqual(salary('Salary Package: BHD 60Olmonth\nBasic Salary: BHD 500')['salary_min'], 500)
+        self.assertEqual(salary('Salary AED 5,000-7,000.')['salary_max'], 7000)
+        self.assertIsNone(salary('Earn a potential monthly commission of AED 5,000-7,000.')['salary_min'])
+
     def test_missing_fields_and_or_requirement_preserved(self):
         value = 'Power BI or Tableau required. SQL. Fluent English.'
         parsed = parse_vacancy(value)

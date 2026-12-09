@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{isDailyPilotTime}from'./schedule.mjs';
+test('pilot runs only at 09:00 Dubai on the existing UTC scheduler',()=>{assert.equal(isDailyPilotTime(Date.parse('2026-11-18T05:00:00Z')),true);for(const time of ['2026-11-18T05:02:00Z','2026-11-18T04:58:00Z','2026-11-18T09:00:00Z'])assert.equal(isDailyPilotTime(Date.parse(time)),false);assert.equal(isDailyPilotTime(NaN),false);assert.equal(isDailyPilotTime(undefined),false);});

@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS job_auto_publications(source TEXT NOT NULL,message_id INTEGER NOT NULL,request_id TEXT NOT NULL UNIQUE,fingerprint TEXT NOT NULL,published_at INTEGER NOT NULL,policy TEXT NOT NULL,PRIMARY KEY(source,message_id));

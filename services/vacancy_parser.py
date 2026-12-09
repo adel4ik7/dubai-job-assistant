@@ -12,8 +12,8 @@ ROLES = re.compile(r'\b(?:data analyst|business analyst|software engineer|sales 
     r'accountant|analyst|developer|engineer|receptionist|waiter|waitress|chef|driver|nurse|'
     r'teacher|cashier|barista|cleaner|administrator|designer|manager|assistant)\b|'
     r'бухгалтер\w*|аналитик\w*|менеджер\w*|водител\w*|официант\w*|повар\w*|разработчик\w*|администратор\w*', re.I)
-NUMBER = r'\d+(?:[,\s]\d{3})*(?:\.\d+)?\s*[kк]?'
-CURRENCY = r'(?:AED|Dhs?\.?|дирхам(?:ов|а)?)'
+NUMBER = r'\d+(?:[, \t\u00a0]\d{3})*(?:\.\d+)?(?:[ \t]*[kк](?!\w))?'
+CURRENCY = r'(?:AED|Dhs?\.?|дирхам(?:ов|а)?|QAR|USD|EUR|GBP|SAR|KWD|BHD|OMR|INR|RUB|катарск(?:их|ие|ий|ого)\s+риал(?:ов|а)?)'
 
 
 def contacts(text):
@@ -34,11 +34,14 @@ def contacts(text):
 
 def salary(text):
     amount = rf'(?P<low>{NUMBER})(?:\s*[-–—]\s*(?P<high>{NUMBER}))?'
-    patterns = (rf'\b{CURRENCY}\s*{amount}', rf'(?<![\w\d]){amount}\s*{CURRENCY}\b',
-                rf'(?:salary|зарплата|з/п)\s*[:=]?\s*{amount}')
+    patterns = (rf'\b(?P<currency>{CURRENCY})\s*{amount}(?![\w,]|\.\d)', rf'(?<![\w\d]){amount}\s*(?P<currency>{CURRENCY})\b',
+                rf'(?:salary|зарплата|з/п)\s*[:=]?\s*{amount}(?![\w,]|\.\d)')
     for index, pattern in enumerate(patterns):
         match = re.search(pattern, text, re.I)
         if not match:
+            continue
+        line = text[text.rfind('\n', 0, match.start()) + 1:text.find('\n', match.end()) if '\n' in text[match.end():] else len(text)]
+        if re.search(r'commission|комисси', line, re.I) and not re.search(r'salary|basic|base\s+pay|зарплат|оклад', line, re.I):
             continue
         def number(value):
             if not value:
@@ -46,9 +49,16 @@ def salary(text):
             value = re.sub(r'[,\s]', '', value.lower())
             return float(value.rstrip('kк')) * (1000 if value.endswith(('k', 'к')) else 1)
         low, high = number(match['low']), number(match['high'])
+        if index == 2 and low < 100:
+            # A stray OCR digit after "Salary =" is not a reliable salary.
+            continue
         if high is not None and high < low:
             return dict(salary_min=None, salary_max=None, salary_currency=None)
-        return dict(salary_min=low, salary_max=high or low, salary_currency='AED' if index < 2 else None)
+        currency = None
+        if index < 2:
+            stated = match['currency'].lower().rstrip('.')
+            currency = 'AED' if stated.startswith(('aed', 'dh', 'дирхам')) else 'QAR' if stated.startswith('катарск') else stated.upper()
+        return dict(salary_min=low, salary_max=high or low, salary_currency=currency)
     return dict(salary_min=None, salary_max=None, salary_currency=None)
 
 

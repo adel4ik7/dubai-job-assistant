@@ -1,0 +1,18 @@
+<dialog id="searchSetupDialog" class="sheet search-setup" aria-labelledby="searchSetupTitle">
+ <div class="sheet-top"><span class="eyebrow">ТВОЙ ПОИСК РАБОТЫ</span><button id="closeSearchSetup" class="close-button" type="button" aria-label="Закрыть быстрый старт"><svg><use href="#i-close"/></svg></button></div>
+ <h2 id="searchSetupTitle">Подберём вакансии под тебя</h2><p class="field-help">Только условия поиска. Резюме, имя и контакты сейчас не нужны.</p>
+ <p id="searchSetupProgress" class="setup-progress" aria-live="polite"></p><p id="searchSetupStatus" class="message" role="status" hidden></p>
+ <form id="searchSetupForm" class="personal-form">
+  <section data-search-step="0"><h3>Кем хочешь работать?</h3><label>Должность<input id="setupRole" maxlength="120" required autocomplete="organization-title" placeholder="Например, Chef de Partie"></label><p class="field-help">Можно написать на русском или английском.</p></section>
+  <section data-search-step="1" hidden><h3>Где ищем работу?</h3><label>Город поиска<select id="setupCity"><option value="UAE">Все ОАЭ</option><option>Dubai</option><option>Abu Dhabi</option><option>Sharjah</option><option>Ajman</option><option>Ras Al Khaimah</option><option>Fujairah</option><option>Umm Al Quwain</option></select></label><p class="field-help">Это город поиска, а не место твоего проживания.</p></section>
+  <section data-search-step="2" hidden><h3>Какая зарплата подходит?</h3><label>Зарплата от, AED<input id="setupSalary" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="Можно пропустить"></label><p class="field-help">Оставь пустым, если пока не определился.</p><label class="match-agree"><input id="setupUnknownSalary" type="checkbox" checked><span>Показывать и вакансии без указанной зарплаты</span></label><p class="field-help setup-salary-help">В диапазоне зарплат учитываем верхнюю границу и отдельно предупреждаем, если нижняя ниже твоего ожидания.</p></section>
+  <div class="setup-actions"><button id="searchSetupBack" type="button" class="text-button" hidden>Назад</button><button id="searchSetupNext" type="submit" class="primary-button" disabled>Дальше</button></div>
+ </form><button id="searchSetupReload" class="secondary-button" type="button" hidden>Загрузить сохранённые условия</button><button id="searchSetupSkip" type="button" class="text-button setup-skip">Смотреть все вакансии</button>
+</dialog>
+<dialog id="replyDialog" class="sheet reply-sheet" aria-labelledby="replyTitle">
+ <div class="sheet-top"><span class="eyebrow">ОТКЛИК НА ВАКАНСИЮ</span><button id="closeReply" class="close-button" type="button" aria-label="Закрыть способы отклика"><svg><use href="#i-close"/></svg></button></div>
+ <h2 id="replyTitle">Откликнуться</h2><p id="replyRoleSummary" class="detail-date"></p><label id="replyRoleLabel" class="match-role">На какую должность<select id="replyRole"></select></label>
+ <div id="replyFreshness"></div><p id="replyStatus" class="message" role="status" hidden></p><div id="replyContacts"></div><button id="replyRetry" type="button" class="text-button" hidden>Повторить</button>
+ <div class="reply-optional"><button id="replyOriginal" type="button" class="secondary-button">Открыть оригинал объявления</button><button id="replyPrepare" type="button" class="text-button">Подготовить письмо и сохранить отклик</button></div>
+ <p class="reply-safety">CV не обязательно для перехода к контакту. Ничего не отправляется автоматически; переход не меняет статус отклика. Не плати за трудоустройство.</p>
+</dialog>

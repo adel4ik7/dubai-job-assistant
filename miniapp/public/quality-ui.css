@@ -1,0 +1,43 @@
+.quality-flags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.quality-flag{font-size:11px;line-height:1.5;padding:5px 8px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--soft)}.quality-flag[data-quality-flag="outside_uae"],.quality-flag[data-quality-flag="source_unavailable"],.quality-flag[data-quality-flag="not_a_vacancy"]{font-weight:600}.condition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.condition-pair{padding:12px;background:var(--soft);border-radius:12px;min-width:0}.condition-pair dt{font-size:11px;color:var(--muted);margin-bottom:6px}.condition-pair dd{font-size:13px;line-height:1.65;margin:0;white-space:pre-line;overflow-wrap:anywhere}.condition-pair dd.unknown{color:var(--muted)}.vacancy-conditions{margin:22px 0}.vacancy-conditions>.field-help{margin:10px 0;line-height:1.7}.review-source-check{margin:12px 0}.review-source-check button{min-height:44px}.review-duplicate{padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0;font-size:12px;line-height:1.7}.review-duplicate a{color:var(--ink);overflow-wrap:anywhere}.review-options{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0}.review-options label{font-size:12px;line-height:1.6}.review-options select{min-height:42px}.review-options .match-agree{margin:0}.review-item .quality-flags{margin:8px 0 0}.review-item .quality-flag{font-size:10px}.review-item>.quality-flags{display:flex}.review-item .quality-flags span{display:inline-block;color:var(--ink)}@media(max-width:350px){.condition-grid{grid-template-columns:1fr}.condition-pair{padding:10px}.review-options{gap:9px}}
+
+.condition-preview{margin:8px 0;padding-inline-start:17px;font-size:12px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.match-explanation{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.match-explanation p{margin:8px 0 4px}.match-explanation ul{padding-inline-start:18px}
+.vacancy-photo-nav{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.vacancy-photo-nav button{min-height:44px}
+.position-note{margin:5px 0 10px;white-space:pre-line;overflow-wrap:anywhere;font-size:13px;line-height:1.6}
+.role-review-item{padding:10px 0;border-bottom:1px solid var(--line)}.role-review-item summary{cursor:pointer;min-height:34px;overflow-wrap:anywhere}
+
+.job-report{margin-top:20px;border-top:1px solid var(--line);padding-top:10px}.job-report>.text-button{min-height:44px}
+.job-report-form{margin:8px 0}.job-report-choices{border:1px solid var(--line);border-radius:12px;margin:0 0 12px;padding:8px 12px;min-width:0}.job-report-choices label{display:flex;gap:9px;align-items:center;min-height:44px}.job-report-choices input{accent-color:var(--ink)}
+#jobReportPanel{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px}.job-report-row{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.job-report-row h3{font-size:15px;margin:5px 0}.job-report-row button{min-height:42px}
+
+/* Feed and vacancy sheet use the existing light and dark theme tokens. */
+.job-card.vacancy-card{
+ background:var(--white);
+ border:1px solid var(--line);
+ border-radius:18px;
+ padding:12px 16px 15px;
+}
+.vacancy-card .card-top{margin-bottom:4px;min-height:44px}
+.vacancy-card .company-mark{width:32px;height:32px;flex:none;border-radius:10px;font-size:11px}
+.vacancy-card .company-text strong{font-size:12px;font-weight:600}
+.vacancy-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.vacancy-card .job-open h3{font-size:clamp(19px,5vw,23px);margin:0;line-height:1.24;min-width:0}
+.vacancy-card-heading .card-arrow{width:18px;height:18px;flex:none;margin-top:4px;color:var(--muted)}
+.vacancy-card .salary-line{display:table;max-width:100%;margin:9px 0 8px;padding:4px 8px;border-radius:8px;background:var(--soft);font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.vacancy-card .salary-line.unknown{background:none;padding:0;font-size:12px}
+.vacancy-card-facts{display:flex;align-items:baseline;gap:5px 10px;flex-wrap:wrap;color:var(--muted);font-size:12px;line-height:1.45}
+.vacancy-card-place{display:inline-flex;gap:4px;align-items:center;min-width:0;overflow-wrap:anywhere}
+.vacancy-card-place svg{width:14px;height:14px;flex:none}
+.vacancy-card-day{white-space:nowrap}
+.vacancy-card .condition-preview{margin:9px 0 0;padding:8px 0 0;list-style:none;border-top:1px solid var(--line)}
+.vacancy-card .condition-preview li+li{margin-top:3px}
+#detailDialog[open]{display:flex;flex-direction:column;padding:0;overflow:hidden;max-height:min(92dvh,100%);}
+#detailDialog>.sheet-top{flex:none;padding:12px 18px 8px;margin:0;border-bottom:1px solid var(--line);}
+#detailContent{overflow-y:auto;min-height:0;padding:14px 18px 22px;overscroll-behavior:contain;}
+#detailApplyFooter{flex:none;background:var(--bg);border-top:1px solid var(--line);padding:10px 18px calc(10px + max(env(safe-area-inset-bottom,0px),var(--tg-content-safe-area-inset-bottom,0px)));}
+#detailApplyFooter[hidden]{display:none}
+#detailApplyFooter .primary-button{min-height:48px}
+
+html[data-theme="dark"] .job-card.vacancy-card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:12px 16px 15px}
+html:not([data-theme="dark"]) .vacancy-card .recommendation-reasons summary{color:var(--ink)}
+.vacancy-card-day::before{content:'·';margin-inline-end:8px}

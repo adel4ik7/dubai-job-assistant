@@ -1,0 +1,31 @@
+{
+  "name": "dubai-job-public-sources",
+  "account_id": "cbf305c2664c4867686d67727709860c",
+  "main": "web-worker.mjs",
+  "compatibility_date": "2026-10-29",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": false
+  },
+  "d1_databases": [
+    {
+      "binding": "JOBS",
+      "database_name": "dubai-job-miniapp-20261030",
+      "database_id": "f35661cc-6c93-4354-a857-eeb8f07761ec"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/2 * * * *"
+    ]
+  },
+  "services": [
+    {
+      "binding": "JOB_CLOUD_PILOT",
+      "service": "dubai-job-cloud-pilot",
+      "entrypoint": "DailyTrigger"
+    }
+  ]
+}
