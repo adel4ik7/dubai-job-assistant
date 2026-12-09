@@ -1,5 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createRequire} from 'node:module';import {homedir} from 'node:os';import path from 'node:path';
-const require=createRequire(path.join(homedir(),'AppData/Local/npm-cache/_npx/32026684e21afda6/node_modules/wrangler/package.json')),{Miniflare,convertV4MiniflareOptions}=require('miniflare');
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),{Miniflare,convertV4MiniflareOptions}=require('miniflare');
 const code=fs.readFileSync(new URL('./worker.mjs',import.meta.url),'utf8'),script=code.slice(code.indexOf('export const SOURCES'),code.lastIndexOf('export default'))+`export default {async fetch(request){const v=await request.json();return Response.json(await parseFeed(v.html,v.source));}};`;
 const mf=new Miniflare(await convertV4MiniflareOptions({name:'parser-test',modules:true,script,compatibilityDate:'2026-10-26'}));
 test.after(async()=>mf.dispose());

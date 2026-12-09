@@ -1,0 +1,7 @@
+{
+  "name": "dubai-job-assistant-miniapp-tests",
+  "private": true,
+  "engines": { "node": ">=22.13.0" },
+  "scripts": { "test": "node --test *.test.mjs cloud-pilot/*.test.mjs" },
+  "devDependencies": { "miniflare": "5.20261207.1" }
+}

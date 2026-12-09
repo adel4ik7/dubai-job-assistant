@@ -11,10 +11,12 @@ The original local directory, credentials, databases and sessions were preserved
 Run module tests with Node 22.13+ from this directory:
 
 ```powershell
-node --test *.test.mjs
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
 python -m unittest discover -p 'test_*.py'
 ```
 
+The locked Miniflare development dependency removes the former Windows-only npm cache path.
 Tests must run in a disposable copy with synthetic configuration and no real
 `.env`, databases or sessions. Cloud-pilot tests are in `cloud-pilot/`. Some
 historical browser/operation scripts require local development tooling and can
