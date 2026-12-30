@@ -1,5 +1,31 @@
 # Dubai Job Assistant — TODO
 
+## DJA-002 — cloud pilot recovery (2026-12-31; not deployed)
+- Persist bounded run checkpoints in existing job_cloud_pilot_runs.result; atomic
+  compare-and-swap claim and 15-minute renewable lease; retain completed sources,
+  preflight completion, reserved orchestration steps, sanitized phase/error details.
+- Isolate source transport failures, retry incomplete sources at 09:20/09:40/10:00
+  Dubai on the existing two-minute web scheduler; max four attempts, 24 internal
+  calls per invocation, eight-minute soft time budget. Incomplete sources on the
+  last attempt are recorded as completed_partial when publication succeeds.
+- Persist publication intent before publisher invocation. Lost acknowledgment is
+  needs_review, not an automatic replay. Keep existing per-post idempotency,
+  per-day AI reservation/call cap and source fingerprint validation unchanged.
+- Validation: compileall PASS; 38/38 focused tests, including 10 new recovery
+  scenarios. Full Node attempt 229 PASS, one blocked file (Miniflare unavailable);
+  previous Python import dependency blockers remain. No live cloud tests.
+- Remaining: DJA-003 inspect deployed SHA/bindings, configure safe monitoring and
+  check actual Cloudflare service-call limits on staging. A child request already
+  in flight may finish after lease takeover; orchestration fencing stops its next
+  step, not that request's side effects. Existing per-post processing recovery is
+  next-day only; same-day interrupted model claims need separate reconciliation.
+  If the final scheduled run crashes, a subsequent same-day invocation can
+  terminalize its expired lease; no additional sweeper is installed. Uncertain
+  publication needs operator reconciliation, not manual blind replay.
+- Restore missing dependencies and licensed CV fonts, run full regression and
+  staging checks, review draft PR before any merge/deploy. No schema migration
+  needed for this change; do not modify real services or database yet.
+
 ## Daily admin digest — 2026-09-15
 - Added 22:00 Dubai daily admin summary and per-user action/milestone details,
   RU/EN, @username/ID, five users per part. Reuses growth/activity/product events.

@@ -60,18 +60,131 @@ export async function processOne(env,{fetcher=fetch,time=Date.now(),source=null,
   return{state:'review',source:selected.source,id:selected.message_id,modelCalled:true,passedChecks:checks.ok,requiresVisualReview:checks.requiresVisualReview,positions:parsed?.positions?.length||0,usage};
  }catch{await set('source_error',key);return{state:'source_error',source:selected.source,id:selected.message_id,modelCalled:false};}
 }
-export async function dailyRun(env,time=Date.now()){
- const day=new Date(time).toISOString().slice(0,10),claim=await env.JOBS.prepare("INSERT INTO job_cloud_pilot_runs(day,started_at,state) VALUES (?,?,'running') ON CONFLICT DO NOTHING RETURNING day").bind(day,time).first();
+
+// Reuse the runs table: result holds a versioned, bounded checkpoint. No D1
+// schema migration is needed. The checkpoint CAS fences stale orchestrators.
+export const RUN_LEASE_MS=15*60_000, RUN_MAX_ATTEMPTS=4, RUN_CALL_LIMIT=24;
+const RUN_TIME_MS=8*60_000, RUN_VERSION=1;
+const stepStates=new Set(['collected','page_limit','empty','source_error','source_unavailable','idle','daily_limit','model_error','review','cache_hit','stale_review','promotion_review','duplicate_review','multi_image_review','insufficient_content','deferred_existing','error','triaged_review_only','time_budget','call_budget','transport_error']);
+const safeCount=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+function safeStep(value,source){
+ const state=stepStates.has(value?.state)?value.state:'invalid_response';
+ const result={state};
+ if(source)result.source=source;
+ for(const k of ['received','changed','mediaUnavailable','stale','promotions','duplicates','positions','http']){const v=safeCount(value?.[k]);if(v!==null)result[k]=v;}
+ for(const k of ['modelCalled','passedChecks','requiresVisualReview','checkpointPreserved'])if(typeof value?.[k]==='boolean')result[k]=value[k];
+ if(value?.usage){const usage={};for(const k of ['inputTokens','outputTokens','listPriceUSD','estimatedNeurons'])if(typeof value.usage[k]==='number'&&Number.isFinite(value.usage[k])&&value.usage[k]>=0)usage[k]=value.usage[k];if(Object.keys(usage).length)result.usage=usage;}
+ if(typeof value?.continuationSaved==='boolean')result.continuationSaved=value.continuationSaved;
+ return result;
+}
+function readCheckpoint(row){
+ try{const v=JSON.parse(row?.result||'null');if(v?.version===RUN_VERSION)return v;}catch{}
+ return {version:RUN_VERSION,attempt:0,leaseUntil:0,completedSources:[],steps:[],preflightDone:false,publicationStarted:false,publication:null,aiSteps:0};
+}
+export async function dailyRun(env,time=Date.now(),{clock=Date.now}={}){
+ const day=new Date(time).toISOString().slice(0,10),db=env.JOBS;
+ const old=await db.prepare('SELECT * FROM job_cloud_pilot_runs WHERE day=?').bind(day).first(),started=clock();
+ const progress=readCheckpoint(old);
+ if(old&&!['running','error'].includes(old.state))return{state:'already_started',day};
+ if(old?.state==='running'&&(progress.leaseUntil||old.started_at+RUN_LEASE_MS)>started)return{state:'already_started',day};
+ // Publication is a separate side effect. If its acknowledgment was lost,
+ // do not invoke the publisher again for this day, even after a stale lease.
+ if(progress.publicationStarted){
+  const result={...progress,state:'publication_uncertain',leaseUntil:0,error:{stage:'publish',code:'acknowledgment_missing'}};
+  const done=await db.prepare("UPDATE job_cloud_pilot_runs SET state='needs_review',finished_at=?,result=? WHERE day=? AND state=? AND started_at=? AND result IS ? RETURNING day").bind(started,JSON.stringify(result),day,old.state,old.started_at,old.result).first();
+  return{state:done?'publication_uncertain':'already_started',day};
+ }
+ if(progress.attempt>=RUN_MAX_ATTEMPTS){
+  if(old.state==='running'){
+   const result={...progress,state:'run_error',leaseUntil:0,error:{stage:'recovery',code:'attempt_limit'}};
+   const done=await db.prepare("UPDATE job_cloud_pilot_runs SET state='error',finished_at=?,result=? WHERE day=? AND state='running' AND started_at=? AND result IS ? RETURNING day").bind(started,JSON.stringify(result),day,old.started_at,old.result).first();
+   return{state:done?'run_error':'already_started',day};
+  }
+  return{state:'already_started',day};
+ }
+ progress.attempt++;progress.leaseUntil=started+RUN_LEASE_MS;progress.state='running';delete progress.error;
+ let saved=JSON.stringify(progress);
+ const claim=old
+  ?await db.prepare("UPDATE job_cloud_pilot_runs SET state='running',finished_at=NULL,result=? WHERE day=? AND state=? AND started_at=? AND result IS ? RETURNING day").bind(saved,day,old.state,old.started_at,old.result).first()
+  :await db.prepare("INSERT INTO job_cloud_pilot_runs(day,started_at,state,result) VALUES (?,?,'running',?) ON CONFLICT DO NOTHING RETURNING day").bind(day,started,saved).first();
  if(!claim)return{state:'already_started',day};
- await env.JOBS.prepare("UPDATE job_cloud_pilot_posts SET state='pending' WHERE state IN ('processing','source_error') AND collected_at<?").bind(Date.parse(day+'T00:00:00Z')).run();
- await env.JOBS.prepare("UPDATE job_cloud_pilot_posts SET state='pending' WHERE state='multi_image_review' AND result_key IS NULL AND json_array_length(images) BETWEEN 2 AND 10").run();
- const steps=[];const call=async(path,value)=>{const r=await env.SELF.fetch('https://pilot.internal'+path,{method:'POST',headers:{Authorization:'Bearer '+env.PILOT_KEY,'Content-Type':'application/json'},body:JSON.stringify(value)});if(!r.ok)throw Error('step_failed');return r.json();};
+ let stage='preflight',source=null,calls=0;
+ const save=async(state='running')=>{
+  progress.leaseUntil=state==='running'?clock()+RUN_LEASE_MS:0;
+  const next=JSON.stringify(progress);
+  const row=await db.prepare("UPDATE job_cloud_pilot_runs SET state=?,finished_at=?,result=? WHERE day=? AND state='running' AND result=? RETURNING day").bind(state,state==='running'?null:clock(),next,day,saved).first();
+  if(!row)throw Error('lease_lost');
+  saved=next;
+ };
+ const record=v=>{progress.steps.push(v);if(progress.steps.length>200)progress.steps.shift();};
+ const exhausted=()=>calls>=RUN_CALL_LIMIT||clock()-started>=RUN_TIME_MS;
+ const call=async(path,value)=>{
+  await save();calls++;
+  const r=await env.SELF.fetch('https://pilot.internal'+path,{method:'POST',headers:{Authorization:'Bearer '+env.PILOT_KEY,'Content-Type':'application/json'},body:JSON.stringify(value)});
+  if(!r.ok)throw Error('step_http_'+r.status);
+  const result=await r.json();
+  if(!result||!stepStates.has(result.state))throw Error('invalid_response');
+  return result;
+ };
+ const fail=async(code)=>{
+  progress.state='run_error';progress.error={stage,code,...(source?{source}:{})};
+  await save('error');
+  return{state:'run_error',day,attempt:progress.attempt,steps:progress.steps,error:progress.error};
+ };
  try{
-  for(const source of PUBLIC_SOURCES){for(let page=0;page<10;page++){const result=await call('/collect',{source});steps.push(result);if(!result.continuationSaved)break;}}
-  steps.push({state:'triaged_review_only',...await triagePending(env.JOBS,time)});
-  for(let n=0,started=Date.now();n<150;n++){if(Date.now()-started>8*60000){steps.push({state:'time_budget',modelCalled:false});break;}const r=await call('/step',{});steps.push(r);if(['idle','daily_limit','model_error'].includes(r.state)||r.modelCalled&&!r.usage)break;}
+  if(!progress.preflightDone){
+   await db.prepare("UPDATE job_cloud_pilot_posts SET state='pending' WHERE state IN ('processing','source_error') AND collected_at<?").bind(Date.parse(day+'T00:00:00Z')).run();
+   await db.prepare("UPDATE job_cloud_pilot_posts SET state='pending' WHERE state='multi_image_review' AND result_key IS NULL AND json_array_length(images) BETWEEN 2 AND 10").run();
+   progress.preflightDone=true;await save();
+  }
+  stage='collect';
+  for(const item of PUBLIC_SOURCES){
+   if(progress.completedSources.includes(item))continue;
+   source=item;
+   for(let page=0;page<10&&!exhausted();page++){
+    let result;
+    try{result=await call('/collect',{source});}
+    catch(e){if(e.message==='lease_lost')throw e;record({source,state:'transport_error',code:/^step_http_[1-5][0-9]{2}$/.test(e.message)?e.message:'request_failed'});await save();break;}
+    record(safeStep(result,source));
+    if(result.state==='collected'&&!result.continuationSaved)progress.completedSources.push(source);
+    await save();
+    if(!result.continuationSaved)break;
+   }
+   if(exhausted())break;
+  }
+  source=null;stage='triage';
+  if(exhausted()&&progress.attempt<RUN_MAX_ATTEMPTS)return await fail('work_budget');
+  record(safeStep({state:'triaged_review_only',...await triagePending(db,time)}));await save();
+  stage='process';
+  let processingDone=false;
+  while(progress.aiSteps<150&&!exhausted()){
+   // Reserve the orchestration step before the call; AI reservation and
+   // deduplication remain enforced separately inside processOne.
+   progress.aiSteps++;
+   const r=await call('/step',{});record(safeStep(r));await save();
+   if(['idle','daily_limit','model_error'].includes(r.state)||r.modelCalled&&!r.usage){processingDone=true;break;}
+  }
+  if(progress.attempt<RUN_MAX_ATTEMPTS&&(progress.completedSources.length<PUBLIC_SOURCES.length||!processingDone&&progress.aiSteps<150)){
+   return await fail(progress.completedSources.length<PUBLIC_SOURCES.length?'sources_incomplete':'work_budget');
+  }
+  stage='publish';
+  // Persist intent before the call. A lost response is ambiguous; never
+  // replay the publisher automatically in that case (including on crash).
+  progress.publicationStarted=true;await save();
   const publication=env.PUBLISHER?await env.PUBLISHER.run():{state:'disabled',published:0};
-  const result={state:'completed',day,steps,publication,publishedToBot:publication.published||0};
-  await env.JOBS.prepare("UPDATE job_cloud_pilot_runs SET state='complete',finished_at=?,result=? WHERE day=?").bind(Date.now(),JSON.stringify(result),day).run();return result;
- }catch{await env.JOBS.prepare("UPDATE job_cloud_pilot_runs SET state='error',finished_at=? WHERE day=?").bind(Date.now(),day).run();return{state:'run_error',day};}
+  if(!['completed','disabled'].includes(publication?.state)||safeCount(publication.published)===null)throw Error('invalid_publication_result');
+  progress.publication={state:publication.state,published:publication.published};
+  const partial=progress.completedSources.length<PUBLIC_SOURCES.length||!processingDone&&progress.aiSteps<150;
+  progress.state=partial?'completed_partial':'completed';progress.publishedToBot=publication.published;
+  await save('complete');return{state:progress.state,day,steps:progress.steps,publication:progress.publication,publishedToBot:publication.published,attempt:progress.attempt,missingSources:PUBLIC_SOURCES.filter(s=>!progress.completedSources.includes(s))};
+ }catch(e){
+  if(e.message==='lease_lost')return{state:'lease_lost',day};
+  if(progress.publicationStarted){
+   progress.state='publication_uncertain';progress.error={stage:'publish',code:'acknowledgment_missing'};
+   try{await save('needs_review');}catch{} // persisted intent remains a recovery fence
+   return{state:'publication_uncertain',day};
+  }
+  try{return await fail(/^step_http_[1-5][0-9]{2}$/.test(e.message)?e.message:'stage_failed');}
+  catch{return{state:'run_error',day,error:{stage,code:'checkpoint_write_failed'}};}
+ }
 }
